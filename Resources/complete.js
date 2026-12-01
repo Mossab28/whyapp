@@ -193,20 +193,50 @@
   let tick = 0;
   const later = () => { clearTimeout(tick); tick = setTimeout(update, 12); };
 
+  // Une liste de WhatsApp ouverte au-dessus de la saisie (mentions @, emojis :) garde la main sur Tab.
+  function whatsappList() {
+    const main = document.getElementById('main');
+    if (!main) return false;
+    const m = main.getBoundingClientRect();
+    return [...document.querySelectorAll('[role="listbox"], [role="option"]')].some(el => {
+      if (!el.offsetParent || el.closest('#pane-side')) return false;
+      const r = el.getBoundingClientRect();
+      return r.width && r.left < m.right && r.right > m.left && r.top < m.bottom && r.bottom > m.top;
+    });
+  }
+
   document.addEventListener('keydown', e => {
-    if (!current || e.target !== editor || e.isComposing) return;
-    if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key !== 'Tab' && e.key !== 'Escape') return;
+    const ed = composer();
+    if (!ed || e.target !== ed || e.isComposing) return;
+    if (e.key === 'Escape') {
+      if (!current) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const s = current;
-      hide();
-      document.execCommand('insertText', false, s);
-      later();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      hide();
+      return hide();
     }
+    if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    // Suggestion recalculee a l'instant de la frappe : deux Tab rapides ne tombent plus dans le vide.
+    clearTimeout(tick);
+    update();
+    if (!current && whatsappList()) {
+      // WhatsApp s'en sert peut-etre pour choisir dans sa liste ; si la touche fait quand meme sortir
+      // le curseur de la saisie (vers le bouton d'envoi), on l'y remet aussitot.
+      setTimeout(() => {
+        const ae = document.activeElement;
+        if (ed.isConnected && ae !== ed && !ed.contains(ae)) ed.focus();
+      }, 0);
+      return;
+    }
+    // Dans la zone de saisie, Tab ne quitte jamais le texte : sans suggestion, il ne fait rien
+    // (avant, il sautait au bouton suivant, celui d'envoi).
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!current || e.repeat) return;
+    const s = current;
+    hide();
+    document.execCommand('insertText', false, s);
+    later();
   }, true);
   for (const ev of ['input', 'selectionchange', 'focusin', 'focusout', 'compositionend']) document.addEventListener(ev, later, true);
   window.addEventListener('resize', later);
