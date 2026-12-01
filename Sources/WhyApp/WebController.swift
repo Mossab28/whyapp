@@ -28,6 +28,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKScrip
         ucc.addUserScript(WKUserScript(source: Assets.injectScript(), injectionTime: .atDocumentEnd,
                                        forMainFrameOnly: true, in: .page))
         ucc.addScriptMessageHandler(self, contentWorld: .page, name: "wtTranscribe")
+        ucc.addScriptMessageHandler(self, contentWorld: .page, name: "wtStyle")
         ucc.add(self, contentWorld: .page, name: "wtNotify")
         ucc.add(self, contentWorld: .page, name: "wtLog")
 
@@ -61,6 +62,18 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKScrip
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void)
     {
+        if message.name == "wtStyle" {
+            guard fromWhatsApp(message), let body = message.body as? [String: Any] else { return replyHandler(nil, "requete") }
+            if let items = body["add"] as? [[String]] {
+                Style.shared.add(items)
+                return replyHandler(true, nil)
+            }
+            if let n = body["seedAt"] as? Int {
+                Style.shared.setSeedAt(n)
+                return replyHandler(true, nil)
+            }
+            return replyHandler(Style.shared.load(), nil)
+        }
         guard fromWhatsApp(message),
               let body = message.body as? [String: Any],
               let b64 = body["audio"] as? String,
@@ -99,6 +112,8 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKScrip
     {
         if action.shouldPerformDownload { return decisionHandler(.download) }
         guard let url = action.request.url else { return decisionHandler(.allow) }
+        // un fichier lache hors de la zone de depot : WebKit voudrait l'ouvrir, on ne fait rien
+        if url.isFileURL { return decisionHandler(.cancel) }
         let inApp = url.host == Self.host || ["about", "blob", "data"].contains(url.scheme ?? "")
         if !inApp, action.navigationType == .linkActivated || action.targetFrame?.isMainFrame == true {
             NSWorkspace.shared.open(url)
@@ -215,11 +230,12 @@ enum Assets {
         return ""
     }
 
-    /// La couche de transcription, precedee de sa feuille de style.
+    /// La transcription, le glisser-deposer et l'autocompletion, precedes de leur feuille de style.
     static func injectScript() -> String {
         let css = jsString(text("inject.css"))
         return "(()=>{const s=document.createElement('style');s.id='wt-style';s.textContent=\(css);"
-            + "(document.head||document.documentElement).appendChild(s);})();\n" + text("inject.js")
+            + "(document.head||document.documentElement).appendChild(s);})();\n"
+            + ["inject.js", "drop.js", "complete.js"].map { text($0) }.joined(separator: "\n;\n")
     }
 
     static func jsString(_ s: String) -> String {

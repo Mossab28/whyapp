@@ -10,7 +10,7 @@ APP="/Applications/WhyApp.app"
 STAGE=$(mktemp -d)/WhyApp.app
 mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 cp $BIN "$STAGE/Contents/MacOS/WhyApp"
-cp Resources/inject.js Resources/inject.css Resources/notify.js "$STAGE/Contents/Resources/"
+cp Resources/inject.js Resources/inject.css Resources/notify.js Resources/drop.js Resources/complete.js "$STAGE/Contents/Resources/"
 cp Resources/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
 cat > "$STAGE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

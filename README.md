@@ -16,6 +16,8 @@ Click the transcript link under a voice message and the text appears right in th
 - On-device transcription with Apple's `SpeechAnalyzer`. French and English are tried by confidence, plus your Mac's preferred languages, so mixed-language chats just work. Filler words like "uh" are removed.
 - About 25 MB for the app itself, about 10 MB while transcribing, nothing running in the background.
 - A real Mac app: Dock icon, macOS notifications, unread badge, file uploads, downloads to `~/Downloads`, microphone for voice notes. Closing the window keeps you connected.
+- Autocomplete that writes like you: a grey suggestion after the cursor, **Tab** to accept, **Esc** to hide. It learns from your own messages (your history on first launch, then every message you send, from the Mac or your phone) and keeps them in `~/Library/Application Support/WhyApp/style.json`, on your Mac only.
+- Drag and drop files onto a chat without the flickering drop zone WhatsApp Web shows in WebKit.
 
 ## How it works
 
