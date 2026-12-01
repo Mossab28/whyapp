@@ -1,0 +1,64 @@
+/* Transcription des vocaux : reprend les jetons de couleur de WhatsApp (clair et sombre). */
+.wt-box {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  padding: 0 8px;
+}
+.wt-text {
+  display: none;
+  margin: 5px 0 3px;
+  font-size: 14.2px;
+  line-height: 19px;
+  color: var(--WDS-content-default, var(--message-primary, #0a0a0a));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.wt-open .wt-text {
+  display: block;
+  animation: wt-in 0.18s ease-out;
+}
+.wt-text.wt-muted {
+  color: var(--WDS-systems-bubble-content-deemphasized, rgba(0, 0, 0, 0.6));
+  font-style: italic;
+}
+.wt-line {
+  display: flex;
+  align-items: center;
+  min-height: 16px;
+  padding: 2px 0 1px;
+}
+.wt-link {
+  all: unset;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--WDS-systems-bubble-content-deemphasized, rgba(0, 0, 0, 0.6));
+  transition: color 0.12s ease;
+  /* aligne la ligne de base sur celle de l'heure, ancree au bas de la bulle */
+  position: relative;
+  top: 3.5px;
+}
+.wt-link:hover {
+  color: var(--WDS-content-default, #0a0a0a);
+}
+.wt-link:focus-visible {
+  outline: 2px solid var(--WDS-accent, #1daa61);
+  outline-offset: 2px;
+}
+.wt-busy .wt-link {
+  cursor: default;
+  animation: wt-pulse 1.1s ease-in-out infinite;
+}
+@keyframes wt-pulse {
+  50% { opacity: 0.45; }
+}
+@keyframes wt-in {
+  from { opacity: 0; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-busy .wt-link, .wt-open .wt-text { animation: none; }
+}

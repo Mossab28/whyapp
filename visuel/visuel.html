@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WhyApp visuel</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --panel: #1D1E1E; --rail: #272929; --titlebar: #303135; --line: #3C3E3E; --select: #3C3E3E;
+    --bubble: #303233; --out: #2F5D49; --text: #FBFBFB; --muted: #B1B1B1; --soft: #B5B6B6;
+    --green: #6BC680; --chip: #214338; --chip-text: #E5FBDF; --blue: #81C7EB; --wave: #777E82; --mic: #70B7D3;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--panel); }
+  body {
+    width: 1280px; height: 800px; overflow: hidden;
+    font-family: Roboto, "Helvetica Neue", Helvetica, sans-serif; color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+
+  /* fenetre macOS */
+  .titlebar { height: 28px; background: var(--titlebar); display: flex; align-items: center; position: relative; }
+  .lights { display: flex; gap: 8px; padding-left: 13px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .titlebar .title { position: absolute; left: 0; right: 0; text-align: center; font: 500 13px/28px -apple-system, "SF Pro Text", sans-serif; color: #D8D8D8; }
+  .app { display: flex; height: 772px; }
+
+  /* rail */
+  .rail { width: 64px; background: var(--rail); display: flex; flex-direction: column; align-items: center; padding: 10px 0 14px; gap: 6px; }
+  .rail .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+  .rail .ic.on { background: #3A3C3C; }
+  .rail .badge { position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--green); color: #0A0A0A; font: 500 11.5px/20px Roboto; text-align: center; }
+  .rail .grow { flex: 1; }
+  .rail .sep { width: 32px; height: 1px; background: var(--line); margin: 4px 0; }
+
+  /* liste */
+  .side { width: 420px; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .side-head { height: 64px; display: flex; align-items: center; padding: 0 16px 0 20px; }
+  .side-head h1 { font: 700 22px/1 Roboto; color: #fff; flex: 1; letter-spacing: -0.2px; }
+  .side-head .dots { width: 40px; height: 40px; display: grid; place-items: center; }
+  .side-head .new { width: 38px; height: 38px; border-radius: 50%; background: var(--green); display: grid; place-items: center; margin-left: 8px; }
+  .search { margin: 2px 16px 0; height: 40px; border-radius: 20px; background: var(--line); display: flex; align-items: center; gap: 14px; padding: 0 16px; color: var(--muted); font-size: 15px; }
+  .chips { display: flex; gap: 8px; padding: 12px 16px 8px; }
+  .chip { height: 32px; border-radius: 16px; border: 1px solid var(--line); padding: 0 12px; display: flex; align-items: center; gap: 5px; color: var(--muted); font: 500 14.5px/1 Roboto; }
+  .chip.on { background: var(--chip); border-color: var(--chip); color: var(--chip-text); }
+  .chip b { font-weight: 500; font-size: 12.5px; }
+  .chats { padding: 2px 8px; }
+  .chat { height: 72px; display: flex; align-items: center; gap: 13px; padding: 0 12px; border-radius: 10px; }
+  .chat.on { background: var(--select); }
+  .av { width: 49px; height: 49px; border-radius: 50%; flex: none; }
+  .chat .body { flex: 1; min-width: 0; }
+  .chat .l1, .chat .l2 { display: flex; align-items: center; gap: 6px; }
+  .chat .name { flex: 1; font-size: 16.5px; line-height: 22px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat .when { font-size: 12px; color: var(--muted); }
+  .chat .when.new { color: var(--green); font-weight: 500; }
+  .chat .prev { flex: 1; font-size: 14px; line-height: 20px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 3px; }
+  .chat .count { min-width: 20px; height: 20px; border-radius: 10px; background: var(--green); color: #0A0A0A; font: 500 11.5px/20px Roboto; text-align: center; padding: 0 6px; }
+
+  /* conversation */
+  .conv { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .conv-head { height: 64px; display: flex; align-items: center; gap: 13px; padding: 0 20px 0 16px; border-bottom: 1px solid #262828; }
+  .conv-head .av { width: 40px; height: 40px; }
+  .conv-head .who { flex: 1; }
+  .conv-head .who b { display: block; font: 500 16px/21px Roboto; }
+  .conv-head .who span { font-size: 13px; color: var(--muted); }
+  .conv-head .tools { display: flex; gap: 22px; align-items: center; }
+  .feed { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 56px 10px; gap: 2px; }
+  .row { display: flex; }
+  .row.out { justify-content: flex-end; }
+  .gap { margin-top: 10px; }
+  .bubble { position: relative; border-radius: 7.5px; box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.25); }
+  .in .bubble { background: var(--bubble); }
+  .out .bubble { background: var(--out); }
+  .tail.in .bubble { border-top-left-radius: 0; }
+  .tail.out .bubble { border-top-right-radius: 0; }
+  .tail.in .bubble::before { content: ""; position: absolute; left: -8px; top: 0; width: 8px; height: 13px; background: var(--bubble); clip-path: path("M8 0 L8 13 L1.2 3.2 C0.4 2.0 0.9 0 2.6 0 Z"); }
+  .tail.out .bubble::after { content: ""; position: absolute; right: -8px; top: 0; width: 8px; height: 13px; background: var(--out); clip-path: path("M0 0 L0 13 L6.8 3.2 C7.6 2.0 7.1 0 5.4 0 Z"); }
+  .txt { padding: 6px 7px 8px 9px; font-size: 14.2px; line-height: 19px; max-width: 420px; }
+  .txt .sp { display: inline-block; width: 52px; }
+  .out .txt .sp { width: 70px; }
+  .meta { position: absolute; right: 7px; bottom: 4px; display: flex; align-items: center; gap: 3px; font-size: 11px; line-height: 15px; color: rgba(251, 251, 251, 0.6); }
+
+  .day { align-self: center; margin-bottom: 14px; padding: 5px 12px; border-radius: 8px; background: var(--bubble); color: var(--soft); font-size: 12.5px; box-shadow: 0 1px 0.5px rgba(0,0,0,.25); }
+
+  /* vocal */
+  .voice { width: 336px; padding: 6px; }
+  .player { position: relative; height: 55px; margin: 0 4px 0 8px; }
+  .play { position: absolute; top: 9px; width: 34px; height: 34px; display: grid; place-items: center; }
+  .wave { position: absolute; top: 13px; width: 192px; height: 24px; display: flex; align-items: center; gap: 1.3px; }
+  .wave i { display: block; width: 2px; border-radius: 1px; background: var(--wave); flex: none; }
+  .dot { position: absolute; top: 18.5px; width: 13px; height: 13px; border-radius: 50%; background: var(--blue); }
+  .dur { position: absolute; top: 41px; font-size: 11px; line-height: 15px; color: var(--soft); }
+  .pav { position: absolute; top: 0; width: 55px; height: 55px; border-radius: 50%; }
+  .mic { position: absolute; top: 37px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+  .in .play { left: 0; } .in .wave { left: 46px; } .in .dot { left: 40px; } .in .dur { left: 46px; } .in .pav { right: 0; } .in .mic { left: 249px; background: var(--bubble); }
+  .out .pav { left: 0; } .out .mic { left: 37px; background: var(--out); } .out .play { left: 63px; } .out .wave { left: 109px; } .out .dot { left: 103px; } .out .dur { left: 109px; }
+  .out .dur { color: rgba(251, 251, 251, 0.6); }
+  .out .wave i { background: rgba(251, 251, 251, 0.45); }
+
+  /* la couche WhatsApp+ */
+  .wt-box { padding: 0 8px; }
+  .wt-text { margin: 5px 0 3px; font-size: 14.2px; line-height: 19px; color: var(--text); }
+  .wt-line { display: flex; align-items: center; min-height: 16px; padding: 2px 0 1px; }
+  .wt-link { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--soft); position: relative; top: 3.5px; }
+  .out .wt-link { color: rgba(251, 251, 251, 0.62); }
+  .voice .meta { right: 10px; font-size: 12px; color: var(--soft); }
+  .out .voice .meta { color: rgba(251, 251, 251, 0.6); }
+
+  /* saisie */
+  .composer { margin: 0 16px 14px; height: 52px; border-radius: 26px; background: var(--bubble); display: flex; align-items: center; gap: 18px; padding: 0 18px; color: #B6B7B7; font-size: 15px; }
+  .composer .ph { flex: 1; }
+</style>
+</head>
+<body>
+<div class="titlebar"><div class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div class="title">WhyApp</div></div>
+<div class="app">
+  <nav class="rail">
+    <div class="ic on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FBFBFB" stroke-width="1.8" stroke-linejoin="round"><path d="M4 18.5V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8.2L4 20.5z"/><path d="M8 9h8M8 12.5h5" stroke-linecap="round"/></svg><span class="badge">12</span></div>
+    <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B1B1B1" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" stroke-dasharray="4.5 2.2"/><circle cx="12" cy="12" r="4.2"/></svg></div>
+    <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B1B1B1" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" stroke-linecap="round"/></svg></div>
+    <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B1B1B1" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5 4.8"/></svg></div>
+    <div class="grow"></div>
+    <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B1B1B1" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke-linecap="round"/></svg></div>
+    <div class="sep"></div>
+    <div class="ic"><div class="av" style="width:30px;height:30px;background:linear-gradient(140deg,#3B6E8F,#87B8C9 60%,#E3C58A)"></div></div>
+  </nav>
+
+  <aside class="side">
+    <div class="side-head">
+      <h1>WhatsApp</h1>
+      <div class="dots"><svg width="20" height="20" viewBox="0 0 20 20" fill="#FBFBFB"><circle cx="10" cy="4" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg></div>
+      <div class="new"><svg width="18" height="18" viewBox="0 0 18 18" stroke="#0A0A0A" stroke-width="2.2" stroke-linecap="round"><path d="M9 2.5v13M2.5 9h13"/></svg></div>
+    </div>
+    <div class="search"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#B1B1B1" stroke-width="1.9" stroke-linecap="round"><circle cx="7.8" cy="7.8" r="5.3"/><path d="m11.8 11.8 4 4"/></svg>Rechercher ou démarrer une discussion</div>
+    <div class="chips"><div class="chip on">Toutes</div><div class="chip">Non lues <b>3</b></div><div class="chip">Favoris</div><div class="chip">Groupes <b>4</b></div></div>
+    <div class="chats" id="chats"></div>
+  </aside>
+
+  <section class="conv">
+    <header class="conv-head">
+      <div class="av" style="background:linear-gradient(150deg,#F1B37C,#C8607D 55%,#4D3F78)"></div>
+      <div class="who"><b>Camille Roux</b><span>en ligne</span></div>
+      <div class="tools">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FBFBFB" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FBFBFB" stroke-width="1.8" stroke-linejoin="round"><path d="M6.6 3.5 9 3l2 4.6-2.2 1.6a12 12 0 0 0 6 6l1.6-2.2L21 15l-.5 2.4A3 3 0 0 1 17.6 20 15 15 0 0 1 4 6.4a3 3 0 0 1 2.6-2.9z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 18 18" fill="none" stroke="#FBFBFB" stroke-width="1.7" stroke-linecap="round"><circle cx="7.8" cy="7.8" r="5.3"/><path d="m11.8 11.8 4 4"/></svg>
+      </div>
+    </header>
+
+    <div class="feed">
+      <div class="day">Aujourd’hui</div>
+      <div class="row in tail"><div class="bubble"><div class="txt">Tu es dispo ce soir ?<span class="sp"></span></div><div class="meta">18:02</div></div></div>
+      <div class="row out tail gap"><div class="bubble"><div class="txt">Oui ! Vers quelle heure ?<span class="sp"></span></div><div class="meta">18:03 <svg width="16" height="11" viewBox="0 0 16 11"><path d="M1 5.8 3.9 8.6 10.2 1.6M6.4 8.4l.4.4 6.3-7" stroke="#81C7EB" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div>
+
+      <div class="row in tail gap"><div class="bubble voice">
+        <div class="player">
+          <div class="play"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.6v12.8c0 .8.9 1.3 1.6.9l10.4-6.4c.6-.4.6-1.3 0-1.7L2.6.7C1.9.3 1 .8 1 1.6Z" fill="#FBFBFB"/></svg></div>
+          <div class="wave" data-seed="21"></div><div class="dot"></div><div class="dur">0:13</div>
+          <div class="pav" style="background:linear-gradient(150deg,#F1B37C,#C8607D 55%,#4D3F78)"></div>
+          <div class="mic"><svg width="12" height="14" viewBox="0 0 12 14"><rect x="3.5" y=".5" width="5" height="8.5" rx="2.5" fill="#70B7D3"/><path d="M1.5 6.5a4.5 4.5 0 0 0 9 0M6 11v2.5" stroke="#70B7D3" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="wt-box">
+          <div class="wt-text">Petit changement : le resto n’a plus de table à 20 h, on se retrouve plutôt à 20 h 30. Si c’est trop tard pour toi, on tente le japonais juste à côté.</div>
+          <div class="wt-line"><span class="wt-link">Masquer la transcription</span></div>
+        </div>
+        <div class="meta">18:05</div>
+      </div></div>
+
+      <div class="row out tail gap"><div class="bubble voice">
+        <div class="player">
+          <div class="pav" style="background:linear-gradient(140deg,#3B6E8F,#87B8C9 60%,#E3C58A)"></div>
+          <div class="mic"><svg width="12" height="14" viewBox="0 0 12 14"><rect x="3.5" y=".5" width="5" height="8.5" rx="2.5" fill="#70B7D3"/><path d="M1.5 6.5a4.5 4.5 0 0 0 9 0M6 11v2.5" stroke="#70B7D3" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></div>
+          <div class="play"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.6v12.8c0 .8.9 1.3 1.6.9l10.4-6.4c.6-.4.6-1.3 0-1.7L2.6.7C1.9.3 1 .8 1 1.6Z" fill="#FBFBFB"/></svg></div>
+          <div class="wave" data-seed="9"></div><div class="dot"></div><div class="dur">0:06</div>
+        </div>
+        <div class="wt-box"><div class="wt-line"><span class="wt-link">Voir la transcription</span></div></div>
+        <div class="meta">18:06 <svg width="16" height="11" viewBox="0 0 16 11"><path d="M1 5.8 3.9 8.6 10.2 1.6M6.4 8.4l.4.4 6.3-7" stroke="#81C7EB" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div></div>
+
+      <div class="row in tail gap"><div class="bubble voice">
+        <div class="player">
+          <div class="play"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.6v12.8c0 .8.9 1.3 1.6.9l10.4-6.4c.6-.4.6-1.3 0-1.7L2.6.7C1.9.3 1 .8 1 1.6Z" fill="#FBFBFB"/></svg></div>
+          <div class="wave" data-seed="7"></div><div class="dot"></div><div class="dur">0:09</div>
+          <div class="pav" style="background:linear-gradient(150deg,#F1B37C,#C8607D 55%,#4D3F78)"></div>
+          <div class="mic"><svg width="12" height="14" viewBox="0 0 12 14"><rect x="3.5" y=".5" width="5" height="8.5" rx="2.5" fill="#70B7D3"/><path d="M1.5 6.5a4.5 4.5 0 0 0 9 0M6 11v2.5" stroke="#70B7D3" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="wt-box">
+          <div class="wt-text">Top, je réserve pour quatre et je t’envoie l’adresse. Prends une veste, ils annoncent de la pluie ce soir.</div>
+          <div class="wt-line"><span class="wt-link">Masquer la transcription</span></div>
+        </div>
+        <div class="meta">18:07</div>
+      </div></div>
+    </div>
+
+    <div class="composer">
+      <svg width="22" height="22" viewBox="0 0 18 18" stroke="#FBFBFB" stroke-width="1.8" stroke-linecap="round"><path d="M9 2.5v13M2.5 9h13"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FBFBFB" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="#FBFBFB"/><circle cx="15" cy="10" r=".9" fill="#FBFBFB"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>
+      <span class="ph">Écrire un message</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FBFBFB" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    </div>
+  </section>
+</div>
+
+<script>
+  const tick = c => `<svg width="16" height="11" viewBox="0 0 16 11"><path d="M1 5.8 3.9 8.6 10.2 1.6M6.4 8.4l.4.4 6.3-7" stroke="${c}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const micSmall = '<svg width="13" height="15" viewBox="0 0 12 14"><rect x="3.5" y=".5" width="5" height="8.5" rx="2.5" fill="#81C7EB"/><path d="M1.5 6.5a4.5 4.5 0 0 0 9 0M6 11v2.5" stroke="#81C7EB" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+  const chats = [
+    ['Camille Roux', '18:07', '', '0:09', 'linear-gradient(150deg,#F1B37C,#C8607D 55%,#4D3F78)', true, 0, micSmall + ' '],
+    ['Hugo Martin', '17:52', 'new', 'Tu as vu la démo ?', 'linear-gradient(160deg,#7FD1AE,#2F7D7A 60%,#1E3B53)', false, 2],
+    ['Équipe Produit', '17:40', 'new', 'Inès : on décale le point à 15 h', 'linear-gradient(140deg,#9AA7F0,#5964C9 55%,#2B2F6B)', false, 1],
+    ['Léa Bernard', '16:58', '', 'Merci pour hier !', 'linear-gradient(150deg,#F7D88B,#E08A4F 60%,#8C3B3B)', false, 0, tick('#81C7EB') + ' '],
+    ['Maman', '16:20', '', '0:21', 'linear-gradient(160deg,#F3B6C8,#B76AA6 60%,#5A3C7A)', false, 0, micSmall + ' '],
+    ['Nathan Petit', '14:05', '', 'Ça marche, à demain', 'linear-gradient(140deg,#B9D98C,#5E9C5A 60%,#2D4F3B)', false, 0, tick('#B1B1B1') + ' '],
+    ['Coloc', '12:31', '', 'Sofia : quelqu’un a vu mes clés ?', 'linear-gradient(150deg,#8FD3E8,#4D8FB8 55%,#2E4A7A)', false, 0],
+    ['Yanis', '09:12', '', '😂😂', 'linear-gradient(160deg,#E7C6A0,#9E7A5A 60%,#4A3A30)', false, 0, tick('#81C7EB') + ' '],
+  ];
+  document.getElementById('chats').innerHTML = chats.map(([name, when, cls, prev, av, on, count, pre = '']) => `
+    <div class="chat${on ? ' on' : ''}"><div class="av" style="background:${av}"></div><div class="body">
+      <div class="l1"><span class="name">${name}</span><span class="when ${cls}">${when}</span></div>
+      <div class="l2"><span class="prev">${pre}${prev}</span>${count ? `<span class="count">${count}</span>` : ''}</div>
+    </div></div>`).join('');
+
+  // ondes deterministes : barres de 2 px, hauteurs lissees comme une vraie voix
+  for (const w of document.querySelectorAll('.wave')) {
+    let s = Number(w.dataset.seed);
+    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    let prev = 0.4;
+    for (let i = 0; i < 58; i++) {
+      const v = Math.min(1, Math.max(0.12, prev * 0.45 + rnd() * 0.75));
+      prev = v;
+      const bar = document.createElement('i');
+      bar.style.height = `${Math.round(4 + v * 18)}px`;
+      w.appendChild(bar);
+    }
+  }
+</script>
+</body>
+</html>
