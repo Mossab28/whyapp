@@ -24,6 +24,24 @@
 
   const log = m => { try { window.webkit.messageHandlers.wtLog.postMessage(String(m)); } catch {} };
 
+  // Etat de WhatsApp Web dans le journal de l'app (chargement, qr, pret) et premieres erreurs de page.
+  let lastState = '';
+  const stateTimer = setInterval(() => {
+    const st = document.getElementById('pane-side') ? 'pret' : document.querySelector('canvas') ? 'qr' : 'chargement';
+    if (st !== lastState) {
+      lastState = st;
+      log(`etat: ${st}`);
+    }
+    if (st === 'pret') clearInterval(stateTimer);
+  }, 2000);
+  let errors = 0;
+  window.addEventListener('error', e => {
+    if (errors++ < 5) log(`erreur page: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`);
+  });
+  window.addEventListener('unhandledrejection', e => {
+    if (errors++ < 5) log(`promesse rejetee: ${e.reason && e.reason.message ? e.reason.message : e.reason}`);
+  });
+
   // id du message -> { text, open, busy, error }
   const state = new Map();
   let Msg = null;

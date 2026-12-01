@@ -38,7 +38,11 @@ PLIST
 SIGN_ID=${SIGN_ID:-$(cat .sign-id 2>/dev/null || echo -)}
 codesign --force --timestamp=none --sign "$SIGN_ID" "$STAGE" 2>&1 | grep -v "replacing existing" || true
 codesign --verify "$STAGE"
-pkill -x WhyApp 2>/dev/null && sleep 1 || true
+# Fermeture propre (WebKit a le temps d'ecrire la base de WhatsApp) ; la tuer peut l'abimer.
+if pgrep -x WhyApp >/dev/null; then
+  osascript -e 'quit app "WhyApp"' >/dev/null 2>&1 || true
+  for i in {1..20}; do pgrep -x WhyApp >/dev/null || break; sleep 0.5; done
+fi
 rm -rf "$APP"
 mv "$STAGE" "$APP"
 echo "installe : $APP"
